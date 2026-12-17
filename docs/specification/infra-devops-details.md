@@ -23,7 +23,7 @@ No estágio atual, a aplicação executa **apenas localmente via Docker Compose*
 | `POSTGRES_DB` | `.env` (`shorter`) | Gerenciador de segredos (A DEFINIR) | Não |
 | `APP_DB_USER` | `.env` (`shorter_app`, não-superusuário) | Gerenciador de segredos (A DEFINIR) | Não / Config |
 | `APP_DB_PASSWORD` | `.env` | Gerenciador de segredos (A DEFINIR) | Sim |
-| `DATABASE_URL` | `.env` (com `shorter_app` e host `postgres`) | Gerenciador de segredos (A DEFINIR) | Sim |
+| `DATABASE_URL` | Montada no `docker-compose.yml` a partir de `APP_DB_USER`, `APP_DB_PASSWORD` e `POSTGRES_DB` (não fica no `.env`) | Gerenciador de segredos (A DEFINIR) | Sim |
 | `PORT` | `.env` (padrão `3000`) | Variável da plataforma (A DEFINIR) | Não |
 | `NODE_ENV` | `.env` (`development`) | `production` | Não |
 | `JWT_SECRET` | `.env` (mín. 32 chars) | Gerenciador de segredos (A DEFINIR) | Sim |

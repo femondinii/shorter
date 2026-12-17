@@ -4,7 +4,7 @@
 
 Interface limpa, moderna e direta, focada em uma única tarefa: encurtar e gerenciar links. Paleta roxa, fonte Inter (JetBrains Mono para links e slugs), cards com bordas arredondadas e micro-animações discretas. Tema escuro por padrão, com alternância para o tema claro.
 
-**Importante:** todo texto da interface e das mensagens da API deve estar em PT-BR.
+**Importante:** todo texto da interface deve estar em PT-BR. As mensagens de erro exibidas vêm da tradução, no frontend, do código devolvido pela API (`architecture-details.md` Q-A11).
 
 ## Referências
 

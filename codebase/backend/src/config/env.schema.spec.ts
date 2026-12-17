@@ -25,7 +25,12 @@ function captureIssues(source: Record<string, string | undefined>): string[] {
 }
 
 describe('validateEnv', () => {
-  const example = loadEnvExample();
+  const fileVars = loadEnvExample();
+  // O docker-compose.yml monta a DATABASE_URL a partir das variáveis APP_DB_*.
+  const example = {
+    ...fileVars,
+    DATABASE_URL: `postgresql://${fileVars.APP_DB_USER}:${fileVars.APP_DB_PASSWORD}@postgres:5432/${fileVars.POSTGRES_DB}?schema=public`,
+  };
 
   it('aceita os valores do .env.example', () => {
     const env = validateEnv(example);
@@ -37,11 +42,11 @@ describe('validateEnv', () => {
     expect(env.SHORT_BASE_URL).toBe('http://localhost:8080');
   });
 
-  it('documenta no .env.example as 17 variáveis da especificação', () => {
-    expect(Object.keys(example).sort()).toEqual(
+  it('documenta no .env.example as 16 variáveis da especificação', () => {
+    expect(Object.keys(fileVars).sort()).toEqual(
       [
         'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'APP_DB_USER', 'APP_DB_PASSWORD',
-        'DATABASE_URL', 'PORT', 'NODE_ENV', 'JWT_SECRET', 'JWT_EXPIRES_IN', 'COOKIE_SECURE',
+        'PORT', 'NODE_ENV', 'JWT_SECRET', 'JWT_EXPIRES_IN', 'COOKIE_SECURE',
         'SHORT_BASE_URL', 'FRONTEND_ORIGIN', 'FRONTEND_PORT', 'PAGE_SIZE_DEFAULT',
         'ENABLE_SWAGGER', 'LOG_LEVEL',
       ].sort(),

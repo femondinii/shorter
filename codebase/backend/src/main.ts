@@ -3,7 +3,6 @@ import { Logger, RequestMethod } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
-import { registerBodyParsers } from './common/middleware/body-parser';
 import { InvalidEnvError, validateEnv } from './config/env.schema';
 
 async function bootstrap(): Promise<void> {
@@ -20,13 +19,11 @@ async function bootstrap(): Promise<void> {
     throw error;
   }
 
-  // bodyParser desligado: registerBodyParsers responde JSON malformado em PT-BR.
-  const app = await NestFactory.create(AppModule.forRoot(env), { bodyParser: false });
+  const app = await NestFactory.create(AppModule.forRoot(env));
 
   app.setGlobalPrefix('api/v1', {
     exclude: [{ path: 'health', method: RequestMethod.GET }],
   });
-  registerBodyParsers(app);
   app.use(cookieParser());
   app.enableShutdownHooks();
 

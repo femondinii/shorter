@@ -61,11 +61,11 @@ shorter/
     │   │   ├── config/                 # Schema de validação de env vars
     │   │   ├── common/
     │   │   │   ├── decorators/         # @Public(), @CurrentUser()
-    │   │   │   ├── filters/            # GlobalExceptionFilter (errorId)
+    │   │   │   ├── errors/             # Catálogo de códigos de erro e AppException
+    │   │   │   ├── filters/            # GlobalExceptionFilter (code, errorId)
     │   │   │   ├── guards/             # JwtAuthGuard
     │   │   │   ├── interceptors/       # LoggingInterceptor
-    │   │   │   ├── middleware/         # body-parser com erro de JSON em PT-BR
-    │   │   │   ├── pipes/              # ValidationPipe global (fieldErrors)
+    │   │   │   ├── pipes/              # ValidationPipe global (fieldErrors com códigos)
     │   │   │   └── logger/             # Logger JSON estruturado
     │   │   ├── prisma/                 # PrismaModule / PrismaService
     │   │   └── modules/
@@ -85,6 +85,7 @@ shorter/
                 ├── app.config.ts
                 ├── app.routes.ts
                 ├── core/
+                │   ├── errors/         # Tradução PT-BR dos códigos de erro da API
                 │   ├── guards/         # authGuard, guestGuard
                 │   ├── interceptors/   # credentialsInterceptor, errorInterceptor
                 │   └── services/       # auth.service, links.service, theme.service
@@ -148,21 +149,36 @@ shorter/
       }
     }
     ```
-- **Formato de erro padrão (todos em PT-BR para mensagens de usuário):**
+- **Formato de erro padrão (decisão Q-A11):** a API devolve um `code` estável; o `message` fica em inglês e serve só para depuração. O frontend nunca exibe o `message`: traduz o `code` (e cada código de `fieldErrors`) pela constante `codebase/frontend/src/app/core/errors/error-messages.ts`.
   ```json
   {
-    "timestamp": "2026-12-15T16:00:00.000Z",
     "status": 400,
-    "error": "Bad Request",
-    "message": "Dados inválidos.",
-    "errorId": "req_8f3a2b9c1d",
-    "fieldErrors": {
-      "url": "Isso não parece uma URL válida. Tente algo como https://exemplo.com/pagina"
-    }
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request data",
+    "fieldErrors": { "url": "SHORTER_URL" }
   }
   ```
-  - `errorId` é obrigatório em respostas `500` (correlacionado ao log do servidor) e opcional nos demais status.
-  - `fieldErrors` é incluído quando o erro é atribuível a um campo específico (`400` ou `409`).
+  - `errorId` aparece só nas respostas `500` (`req_` + 10 hex, correlacionado ao log do servidor).
+  - `fieldErrors` aparece quando o erro é atribuível a campos (`400` ou `409`): `{ campo: código }`.
+
+  | `code` | Status | Quando |
+  | --- | --- | --- |
+  | `VALIDATION_ERROR` | 400 | Corpo, parâmetro ou query inválidos (inclui JSON malformado e UUID inválido). |
+  | `BAD_REQUEST` | outros 4xx | Demais erros do cliente sem código próprio (ex.: 405, 413). |
+  | `UNAUTHORIZED` | 401 | Sem sessão, sessão expirada ou usuário inexistente. |
+  | `INVALID_CREDENTIALS` | 401 | Login com e-mail ou senha incorretos (RN-11). |
+  | `FORBIDDEN` | 403 | Requisição recusada pela checagem de `Origin`/`Referer` (Q-A04). |
+  | `NOT_FOUND` | 404 | Rota ou recurso inexistente, inclusive link de outro usuário (§5.7). |
+  | `CONFLICT` | 409 | Valor único já em uso; o campo vem em `fieldErrors` como `TAKEN`. |
+  | `INTERNAL_ERROR` | 500 | Erro não tratado; sempre com `errorId`. |
+  | `SERVICE_UNAVAILABLE` | 503 | Banco inacessível no `GET /health`. |
+
+  | Código de campo | Uso |
+  | --- | --- |
+  | `INVALID` | Qualquer violação de formato, tamanho ou obrigatoriedade. |
+  | `TAKEN` | `username`, `email` ou `slug` já em uso (com `code: CONFLICT`). |
+  | `SHORTER_URL` | `url` aponta para o próprio Shorter (RN-21). |
+  | `RESERVED` | `slug` está na lista de reservados (RN-22). |
 
 | Método | Rota | Acesso | Regras | Descrição |
 | --- | --- | --- | --- | --- |
@@ -174,7 +190,7 @@ shorter/
 | `GET` | `/api/v1/links` | Autenticado | RN-27..RN-32 | Lista links do usuário atual, ordenados e paginados. |
 | `DELETE` | `/api/v1/links/:id` | Autenticado | RN-36..RN-39 | Exclui fisicamente um link pertencente ao usuário atual. |
 | `GET` | `/:slug` | Público | RN-40..RN-45 | Incrementa clique atomicamente e redireciona (ou 404). |
-| `GET` | `/health` | Público | — | Healthcheck da aplicação e conexão com o PostgreSQL (`SELECT 1`, timeout 3s). `200`: `{ "status": "ok", "database": "up", "timestamp": "..." }`; `503`: payload de erro padrão com `"message": "Serviço indisponível: banco de dados inacessível."`. |
+| `GET` | `/health` | Público | — | Healthcheck da aplicação e conexão com o PostgreSQL (`SELECT 1`, timeout 3s). `200`: `{ "status": "ok", "database": "up", "timestamp": "..." }`; `503`: `code: SERVICE_UNAVAILABLE` (a causa da falha é registrada no log). |
 
 ### 5.1 `POST /api/v1/auth/register`
 
@@ -186,9 +202,9 @@ shorter/
 - **Sucesso:** `201 Created` + header `Set-Cookie` com token de sessão (`24h`) + corpo:
   `{ "user": { "id": "uuid", "username": "luis_dev", "email": "luis@exemplo.com" } }`
 - **Erros:**
-  - `400`: campos inválidos (com `fieldErrors`)
-  - `409`: `username` ou `email` já em uso (com `fieldErrors.username` ou `fieldErrors.email`)
-  - `500`: erro interno com `errorId`
+  - `400 VALIDATION_ERROR`: campos inválidos (`fieldErrors` com `INVALID`)
+  - `409 CONFLICT`: `username` ou `email` já em uso (`fieldErrors.username` ou `fieldErrors.email` = `TAKEN`)
+  - `500 INTERNAL_ERROR`: erro interno com `errorId`
 - **Transação e idempotência:** inserção única protegida por índices `UNIQUE`; em erro de constraint `P2002` do Prisma, traduzir para `409` indicando o campo conflitante. Não idempotente (segunda chamada retorna `409`).
 
 ### 5.2 `POST /api/v1/auth/login`
@@ -197,9 +213,9 @@ shorter/
 - **Sucesso:** `200 OK` + header `Set-Cookie` (`24h`) + corpo:
   `{ "user": { "id": "uuid", "username": "luis_dev", "email": "luis@exemplo.com" } }`
 - **Erros:**
-  - `400`: campos vazios ou e-mail malformado (`fieldErrors`)
-  - `401`: credenciais inválidas (`"message": "E-mail ou senha incorretos"`, sem `fieldErrors`)
-  - `500`: erro interno com `errorId`
+  - `400 VALIDATION_ERROR`: campos vazios ou e-mail malformado (`fieldErrors` com `INVALID`)
+  - `401 INVALID_CREDENTIALS`: e-mail ou senha incorretos, sem `fieldErrors` (o frontend exibe `"E-mail ou senha incorretos"`)
+  - `500 INTERNAL_ERROR`: erro interno com `errorId`
 - **Transação e idempotência:** operação somente leitura + verificação Argon2id; se usuário não existir, executar verificação dummy ou tempo constante para mitigar enumeração por timing.
 
 ### 5.3 `POST /api/v1/auth/logout`
@@ -222,28 +238,27 @@ shorter/
   - `slug`: opcional (`trim`); se não vazio, `^[a-zA-Z0-9_-]{3,32}$` e fora da lista de slugs reservados.
 - **Sucesso:** `201 Created` + `{ "id": "uuid", "slug": "Abc123", "shortUrl": "{SHORT_BASE_URL}/Abc123", "originalUrl": "https://...", "clicks": 0, "createdAt": "2026-12-15T16:00:00.000Z" }`
 - **Erros:**
-  - `400`: URL inválida / do Shorter, ou slug inválido / reservado (`fieldErrors`)
-  - `401`: sem sessão ou expirada
-  - `409`: slug informado já em uso (`"message": "O apelido “{slug}” já está em uso. Escolha outro."`, `fieldErrors.slug`)
-  - `500`: erro interno (ou falha após N tentativas de geração aleatória) com `errorId`
+  - `400 VALIDATION_ERROR`: `fieldErrors.url` = `INVALID` ou `SHORTER_URL`; `fieldErrors.slug` = `INVALID` ou `RESERVED`
+  - `401 UNAUTHORIZED`: sem sessão ou expirada
+  - `409 CONFLICT`: slug informado já em uso (`fieldErrors.slug` = `TAKEN`; o frontend exibe `"O apelido “{slug}” já está em uso. Escolha outro."`)
+  - `500 INTERNAL_ERROR`: erro interno (ou falha após N tentativas de geração aleatória) com `errorId`
 - **Transação e idempotência:** se `slug` omitido, tentar até 5 vezes gerar 6 caracteres aleatórios (com `crypto.randomInt`) e inserir; se ocorrer colisão `UNIQUE` (`P2002`), sortear novo slug; se `slug` foi informado e houver `P2002`, retornar `409`. Não idempotente.
 
 ### 5.6 `GET /api/v1/links`
 
-- **Entrada:** query params `page` (default `1`, mín `1`), `limit` (default `10`, mín `1`, máx `50`).
+- **Entrada:** query params `page` (default `1`, mín `1`), `limit` (default `10`, mín `1`, máx `50`). Valores ausentes, não numéricos ou fora da faixa são normalizados (`page` < 1 ou inválido → `1`; `limit` inválido → `10`; `limit` > 50 → `50`), sem erro. A `meta` reflete os valores efetivamente usados.
 - **Sucesso:** `200 OK` com `{ "items": [...], "meta": { "total": number, "page": number, "limit": number, "totalPages": number } }` ordenado por `created_at DESC, id DESC`.
-- **Erros:** `400` (query params inválidos), `401` (sem sessão).
+- **Erros:** `401 UNAUTHORIZED` (sem sessão).
 
 ### 5.7 `DELETE /api/v1/links/:id`
 
 - **Entrada:** parâmetro de rota `id` (`UUID` válido).
 - **Sucesso:** `204 No Content`.
 - **Erros:**
-  - `400`: `id` não é um UUID válido
-  - `401`: sem sessão
-  - `403`: link existe mas pertence a outro usuário
-  - `404`: link não encontrado
-- **Transação e idempotência:** buscar o link por `id`; se não existir → `404`; se `link.userId !== currentUser.id` → `403`; senão executar `DELETE` físico filtrando `WHERE id = :id AND user_id = :userId`. Segunda chamada sobre o mesmo `id` retorna `404`.
+  - `400 VALIDATION_ERROR`: `id` não é um UUID válido
+  - `401 UNAUTHORIZED`: sem sessão
+  - `404 NOT_FOUND`: link não encontrado **ou pertencente a outro usuário** (mesma resposta, para não revelar que o link existe)
+- **Transação e idempotência:** executar `DELETE` físico filtrando `WHERE id = :id AND user_id = :userId`; se nenhuma linha for afetada → `404`. Segunda chamada sobre o mesmo `id` retorna `404`.
 
 ### 5.8 `GET /:slug`
 
@@ -308,9 +323,10 @@ shorter/
 
 - **Erros:**
   - `GlobalExceptionFilter` centralizado no NestJS captura todas as exceções.
-  - Exceções HTTP de negócio (`400`, `401`, `403`, `404`, `409`) retornam payload estruturado em PT-BR sem stack trace.
-  - Exceções não tratadas (`500`) geram `errorId` único (`req_` + 10 hex aleatórios, ex.: `req_8f3a2b9c1d`), registram o erro completo no log com esse `errorId` e devolvem apenas `{ timestamp, status: 500, error, message, errorId }` ao cliente.
-  - No frontend, um `HttpInterceptor` central trata `401` (redireciona ao login com aviso de sessão expirada), erro de rede `status === 0` (tela Sem conexão) e `>= 500` (tela 500 exibindo e permitindo copiar o `errorId`).
+  - Erros de negócio são lançados como `AppException(status, code, message, fieldErrors?)`; exceções do próprio Nest recebem o `code` pelo status (§5). Nenhum stack trace vai ao cliente.
+  - Exceções não tratadas (`500`) geram `errorId` único (`req_` + 10 hex aleatórios, ex.: `req_8f3a2b9c1d`), registram o erro completo no log com esse `errorId` e devolvem apenas `{ status: 500, code: "INTERNAL_ERROR", message, errorId }`.
+  - Se a resposta já tiver sido enviada (ex.: erro depois de um redirect), o filtro só encerra a resposta.
+  - No frontend, as mensagens exibidas vêm da tradução do `code` (§5). Um `HttpInterceptor` central trata `401 UNAUTHORIZED` (redireciona ao login com aviso de sessão expirada; `INVALID_CREDENTIALS` fica com o formulário de login), erro de rede `status === 0` (tela Sem conexão) e `>= 500` (tela 500 exibindo e permitindo copiar o `errorId`).
 - **Logs:**
   - Formato **JSON estruturado** enviado para `stdout` / `stderr` (padrão container-friendly capturado pelo Docker Compose; ver **Q-A08**).
   - Campos mínimos: `timestamp`, `level` (`INFO` | `WARN` | `ERROR`), `context`, `message`, `method`, `path`, `statusCode`, `durationMs`, `errorId` (quando houver), `userId` (quando autenticado, opcional).
@@ -324,9 +340,9 @@ shorter/
     - Validação e normalização de URLs (sem esquema, esquemas proibidos, host sem ponto, bloqueio de URLs do Shorter, limite 2048 chars).
     - Validação de `slug` (tamanho, caracteres, slugs reservados, alfabeto aleatório de 6 chars sem `0/O/1/l/I`).
     - Regras de autenticação (hash/verificação Argon2id, retorno genérico em login inválido, emissão JWT 24h).
-    - Regras de posse na exclusão e formatação de erros com `errorId`.
+    - Regras de posse na exclusão e formatação de erros (`code`, `fieldErrors`, `errorId`).
   - **Backend — Integração / E2E (`npm run test:e2e` / Jest + Supertest + PostgreSQL):**
-    - Fluxo completo: `register` → `me` → `POST /links` → `GET /links` (paginação e ordenação DESC) → `GET /:slug` (302 + incremento atômico de `clicks`) → `DELETE /links/:id` → `GET /:slug` (404) → reuso do mesmo `slug` por outro usuário → isolamento de posse (`403` ao tentar excluir link alheio).
+    - Fluxo completo: `register` → `me` → `POST /links` → `GET /links` (paginação e ordenação DESC) → `GET /:slug` (302 + incremento atômico de `clicks`) → `DELETE /links/:id` → `GET /:slug` (404) → reuso do mesmo `slug` por outro usuário → isolamento de posse (`404` ao tentar excluir link alheio).
   - **Frontend — Unitários (`npm test` / Angular TestBed, executado pelo Vitest):**
     - Formulários reativos de Acesso (Entrar / Criar conta) e Encurtar URL.
     - Guards de rota (`authGuard`, `guestGuard`) e interceptors (`401`, `500`, `0`/offline).
@@ -346,7 +362,7 @@ shorter/
 | `POSTGRES_DB` | postgres | Sim | `shorter` | Nome do banco de dados da aplicação. |
 | `APP_DB_USER` | postgres / backend | Sim | `shorter_app` | Usuário não-superusuário da aplicação (owner do banco `shorter`), criado pelo script `codebase/postgres/init/01-init-app-user.sh`. |
 | `APP_DB_PASSWORD` | postgres / backend | Sim | `trocar_em_dev_app` | Senha do usuário `shorter_app`. |
-| `DATABASE_URL` | backend | Sim | `postgresql://shorter_app:trocar_em_dev_app@postgres:5432/shorter?schema=public` | String de conexão usada pelo Prisma com usuário não-superusuário. |
+| `DATABASE_URL` | backend | Sim | `postgresql://shorter_app:trocar_em_dev_app@postgres:5432/shorter?schema=public` | String de conexão usada pelo Prisma com usuário não-superusuário. **Não fica no `.env`:** o `docker-compose.yml` monta a URL a partir de `APP_DB_USER`, `APP_DB_PASSWORD` e `POSTGRES_DB` (por isso a senha deve usar só letras, números, `_` ou `-`). |
 | `PORT` | backend | Não (padrão `3000`) | `3000` | Porta HTTP onde o NestJS escuta dentro do container. |
 | `NODE_ENV` | backend | Sim | `development` | Ambiente de execução (`development` \| `production` \| `test`). |
 | `JWT_SECRET` | backend | Sim | `chave-secreta-local-min-32-chars` | Segredo para assinatura HMAC-SHA256 dos tokens de sessão. |
@@ -373,3 +389,4 @@ shorter/
 | **Q-A08** | **A DEFINIR (`architecture.md`) — Destino dos logs:** `architecture.md` marcou o destino dos logs como `A DEFINIR`. | **Opções:** (A) JSON estruturado em `stdout`/`stderr`; (B) `stdout` + arquivo rotacionado em volume.<br>**Recomendação:** **(A)** `stdout`/`stderr` em JSON no local. | Aprovado (A) em 16/12/2026 |
 | **Q-A09** | **Risco — Fontes externas offline e `SHORT_BASE_URL` no build do Angular:** `Shorter.html` referencia Google Fonts com fallback/embed; se o container rodar offline, chamadas externas para `fonts.googleapis.com` falham. | **Recomendação:**<br>1. Hospedar **Inter** e **JetBrains Mono** localmente em `frontend/src/assets/fonts/` (ou `@fontsource`).<br>2. `SHORT_BASE_URL` fica restrita ao backend (que devolve `shortUrl` pronta nos endpoints de links), dispensando config runtime no frontend. | Aprovado em 16/12/2026 |
 | **Q-A10** | **Risco — Colisão de rotas no Nginx proxy (`GET /:slug` vs rotas da SPA):** Com proxy na mesma origem (**Q-A01**), qualquer path de 1 segmento como `/acesso`, `/dashboard`, `/500` ou `/offline` precisa ser servido pela SPA Angular e **nunca** cair em `GET /:slug` no backend. | **Recomendação:** Configurar explicitamente no `nginx.conf` rotas exatas da SPA (`/`, `/acesso`, `/login`, `/dashboard`, `/404`, `/500`, `/offline`, `/assets/`, `/api/`, `/health`, `/favicon.ico`) antes do fallback para `GET /:slug` no backend **E** bloquear esses nomes na lista de slugs reservados (**Q-04**). | Aprovado em 16/12/2026 |
+| **Q-A11** | **Idioma e formato das mensagens de erro da API:** o formato original exigia mensagens PT-BR vindas da API, e o filtro precisava adivinhar e traduzir as mensagens padrão do Nest. | **Decisão:** a API devolve `code` estável + `message` em inglês (só depuração) + `fieldErrors` com códigos; o frontend traduz por constante. Catálogo enxuto (§5); `403` de posse unificado em `404`; paginação inválida normalizada sem erro. As páginas HTML públicas do backend (`404`/`500` de `GET /:slug`) continuam em PT-BR. | Aprovado em 17/12/2026 |

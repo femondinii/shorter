@@ -9,6 +9,7 @@ x-logging: &default-logging
 services:
   postgres:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
@@ -33,9 +34,10 @@ services:
   backend:
     build:
       context: ./codebase/backend
+    restart: unless-stopped
     # Lista explícita: o backend não recebe as credenciais de admin do Postgres.
     environment:
-      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL no .env}
+      DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
       PORT: ${PORT:-3000}
       NODE_ENV: ${NODE_ENV:?defina NODE_ENV no .env}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
@@ -62,6 +64,7 @@ services:
   frontend:
     build:
       context: ./codebase/frontend
+    restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
     depends_on:

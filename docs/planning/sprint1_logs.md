@@ -87,6 +87,47 @@ Observações do ambiente:
 - Na primeira subida, o Compose recriou um container antigo `shorter-postgres` de um projeto anterior também chamado `shorter`. O volume antigo `shorter_postgres-data` **não foi tocado** e continua no Docker; este ambiente usa `shorter_pgdata`.
 - O Angular CLI avisa que o Node 25 do host não é oficialmente suportado. Os builds Docker usam Node 22.
 
+## 2026-12-17 — Ajustes após o code review (PR #1)
+
+### Erros com código estável (Q-A11)
+
+- `src/common/errors/error-codes.ts`: catálogo `ErrorCode` (`VALIDATION_ERROR`, `BAD_REQUEST`, `UNAUTHORIZED`, `INVALID_CREDENTIALS`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`) e `FieldErrorCode` (`INVALID`, `TAKEN`, `SHORTER_URL`, `RESERVED`).
+- `src/common/errors/app.exception.ts`: `AppException(status, code, message, fieldErrors?)` para erros de negócio.
+- `GlobalExceptionFilter`: payload `{ status, code, message, fieldErrors?, errorId? }`, com `message` em inglês. Exceções do Nest recebem o `code` pelo status. Removidos `DEFAULT_MESSAGES`, a tradução por regex e os campos `timestamp`/`error`. Só erros expostos do body-parser (`expose: true`) mantêm o status 4xx; qualquer outro erro vira 500. Com a resposta já enviada, o filtro só a encerra.
+- `ValidationPipe`: `fieldErrors` com códigos (`INVALID` por padrão; um validador define outro via `context: { code }`).
+- `GET /health`: registra no log a causa da falha do banco e responde `503 SERVICE_UNAVAILABLE`.
+- Removido `src/common/middleware/body-parser.ts` (e a dependência explícita `express`): JSON malformado volta como `400 VALIDATION_ERROR`.
+- Frontend: `src/app/core/errors/error-messages.ts` com `ERROR_MESSAGES` e `FIELD_ERROR_MESSAGES` em PT-BR (textos de `business-rules-details.md`). Será usado a partir da Sprint 2/3.
+
+### Infra
+
+- `docker-compose.yml`: `DATABASE_URL` montada a partir de `APP_DB_USER`, `APP_DB_PASSWORD` e `POSTGRES_DB` (saiu do `.env.example`, que passa a ter 16 variáveis); `restart: unless-stopped` nos 3 serviços.
+
+### Decisões
+
+| Decisão | Motivo | Aprovada por | Documento atualizado |
+| --- | --- | --- | --- |
+| API devolve `code` + `message` em inglês; tradução PT-BR no frontend por constante | Simplificar o tratamento de erros; a tradução por texto era frágil (achados 1 e 2 do review) | Humano (17/12) | `architecture-details.md` §5, §9, Q-A11; `layout.md` |
+| Payload enxuto `{ status, code, message, fieldErrors?, errorId? }` | Menos campos sem uso no cliente | Humano (17/12) | `architecture-details.md` §5 |
+| `fieldErrors`: `INVALID`/`TAKEN` + `SHORTER_URL` e `RESERVED` | Só os casos com mensagem própria na spec ganham código | Humano (17/12) | `architecture-details.md` §5 |
+| Link de outro usuário responde `404` (sem `403`) | Um código a menos e não revela que o link existe | Humano (17/12) | `architecture-details.md` §5.7; `business-rules-details.md` §3.7 |
+| Paginação inválida é normalizada, sem `400` | Remove um caso de erro | Humano (17/12) | `architecture-details.md` §5.6; `business-rules-details.md` §3.4 |
+| `DATABASE_URL` montada no compose; `restart: unless-stopped` | Achados 4 e 6 do review (senha duplicada; backend não voltava após queda do banco) | Humano (17/12) | `architecture-details.md` §10; `infra-devops-details.md` §2 |
+| Texto do slug reservado: "Esse apelido é reservado pelo sistema. Escolha outro." | A spec só dizia "informar que o apelido é reservado" | Programador (pendente de confirmação) | `error-messages.ts` |
+
+### Pendências para o Planejador
+
+- `sprint3_tasks.md`, `sprint4.md`, `sprint4_tasks.md` e `sprint5_tasks.md` ainda citam mensagens PT-BR vindas da API e o `403` na exclusão. A spec (`-details`) prevalece, mas convém atualizar esses arquivos antes das respectivas sprints.
+
+### Build e testes
+
+| Comando | Resultado |
+| --- | --- |
+| `npm test` (backend) | 4 suítes, **31 testes passando** (filtro: `AppException`, `code` por status, `ParseUUIDPipe`, 500 com `errorId`, erro exposto x não exposto, `headersSent`; `ValidationPipe` com `context.code`; health com log da causa) |
+| `npm run build` (backend e frontend) | OK |
+| `npm test` (frontend) | 6 testes passando |
+| Docker | 3 serviços `healthy`; `/health` 200; JSON malformado → `400 VALIDATION_ERROR`; rota inexistente → `404 NOT_FOUND`; Postgres parado → `503 SERVICE_UNAVAILABLE` com a causa no log; volta a 200 após religar |
+
 ## Roteiro de validação humana
 
 **Como subir:**

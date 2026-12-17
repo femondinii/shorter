@@ -1,46 +1,37 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import { STATUS_CODES } from 'node:http';
 import type { Request, Response } from 'express';
+import { AppException } from '../errors/app.exception';
+import { ErrorCode, ErrorResponseBody } from '../errors/error-codes';
 
-export interface ErrorResponseBody {
-  timestamp: string;
-  status: number;
-  error: string;
-  message: string;
-  errorId?: string;
-  fieldErrors?: Record<string, string>;
-}
-
-const DEFAULT_MESSAGES: Record<number, string> = {
-  400: 'Dados inválidos.',
-  401: 'Não autenticado.',
-  403: 'Acesso negado.',
-  404: 'Recurso não encontrado.',
-  405: 'Método não permitido.',
-  409: 'Conflito com o estado atual do recurso.',
-  413: 'Requisição grande demais.',
-  415: 'Tipo de conteúdo não suportado.',
-  500: 'Erro interno do servidor.',
-  503: 'Serviço indisponível.',
+const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
+  400: ErrorCode.VALIDATION_ERROR,
+  401: ErrorCode.UNAUTHORIZED,
+  403: ErrorCode.FORBIDDEN,
+  404: ErrorCode.NOT_FOUND,
+  409: ErrorCode.CONFLICT,
+  503: ErrorCode.SERVICE_UNAVAILABLE,
 };
 
 export function generateErrorId(): string {
   return `req_${randomBytes(5).toString('hex')}`;
 }
 
-function defaultMessage(status: number): string {
-  return DEFAULT_MESSAGES[status] ?? (status >= 500 ? DEFAULT_MESSAGES[500] : 'Requisição inválida.');
+// Erros do body-parser (http-errors) não são HttpException; só eles mantêm o status 4xx.
+interface ExposedHttpError {
+  status: number;
+  expose: true;
+  message: string;
 }
 
-function reasonPhrase(status: number): string {
-  return STATUS_CODES[status] ?? 'Error';
-}
-
-// Erros de middleware que não são HttpException, ex.: corpo grande demais no body-parser.
-interface HttpLikeError {
-  status?: number;
-  statusCode?: number;
+function isExposedHttpError(error: unknown): error is ExposedHttpError {
+  const candidate = error as Partial<ExposedHttpError> | null;
+  return (
+    candidate?.expose === true &&
+    typeof candidate.status === 'number' &&
+    candidate.status >= 400 &&
+    candidate.status < 500
+  );
 }
 
 @Catch()
@@ -53,69 +44,51 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
 
     const body = this.buildBody(exception, request);
+    if (response.headersSent) {
+      response.end();
+      return;
+    }
     response.status(body.status).json(body);
   }
 
-  buildBody(exception: unknown, request?: Pick<Request, 'method' | 'originalUrl' | 'url'>): ErrorResponseBody {
-    const timestamp = new Date().toISOString();
-
-    if (exception instanceof HttpException) {
-      const status = exception.getStatus();
-      if (status >= 500 && status !== HttpStatus.SERVICE_UNAVAILABLE) {
-        return this.internalError(exception, request, timestamp, status);
+  buildBody(exception: unknown, request?: Pick<Request, 'method' | 'originalUrl'>): ErrorResponseBody {
+    if (exception instanceof AppException) {
+      const body: ErrorResponseBody = {
+        status: exception.getStatus(),
+        code: exception.code,
+        message: exception.message,
+      };
+      if (exception.fieldErrors && Object.keys(exception.fieldErrors).length > 0) {
+        body.fieldErrors = exception.fieldErrors;
       }
-      const { message, fieldErrors } = this.extract(exception, status);
-      const body: ErrorResponseBody = { timestamp, status, error: reasonPhrase(status), message };
-      if (fieldErrors && Object.keys(fieldErrors).length > 0) body.fieldErrors = fieldErrors;
       return body;
     }
 
-    const httpLike = exception as HttpLikeError | undefined;
-    const middlewareStatus = httpLike?.status ?? httpLike?.statusCode;
-    if (typeof middlewareStatus === 'number' && middlewareStatus >= 400 && middlewareStatus < 500) {
-      return {
-        timestamp,
-        status: middlewareStatus,
-        error: reasonPhrase(middlewareStatus),
-        message: defaultMessage(middlewareStatus),
-      };
+    if (exception instanceof HttpException) {
+      const status = exception.getStatus();
+      const code = CODE_BY_STATUS[status] ?? (status < 500 ? ErrorCode.BAD_REQUEST : undefined);
+      if (code) return { status, code, message: exception.message };
+    } else if (isExposedHttpError(exception)) {
+      const status = exception.status;
+      return { status, code: CODE_BY_STATUS[status] ?? ErrorCode.BAD_REQUEST, message: exception.message };
     }
 
-    return this.internalError(exception, request, timestamp, HttpStatus.INTERNAL_SERVER_ERROR);
+    return this.internalError(exception, request);
   }
 
   private internalError(
     exception: unknown,
-    request: Pick<Request, 'method' | 'originalUrl' | 'url'> | undefined,
-    timestamp: string,
-    status: number,
+    request: Pick<Request, 'method' | 'originalUrl'> | undefined,
   ): ErrorResponseBody {
     const errorId = generateErrorId();
-    const where = request ? `${request.method} ${request.originalUrl ?? request.url}` : 'desconhecido';
+    const where = request ? `${request.method} ${request.originalUrl}` : 'unknown route';
     const stack = exception instanceof Error ? exception.stack : String(exception);
-    this.logger.error(`[${errorId}] Erro não tratado em ${where}`, stack);
-    return { timestamp, status, error: reasonPhrase(status), message: defaultMessage(status), errorId };
-  }
-
-  private extract(exception: HttpException, status: number): { message: string; fieldErrors?: Record<string, string> } {
-    const raw = exception.getResponse();
-    let message: string | undefined;
-    let fieldErrors: Record<string, string> | undefined;
-
-    if (typeof raw === 'string') {
-      message = raw;
-    } else if (raw && typeof raw === 'object') {
-      const obj = raw as { message?: unknown; fieldErrors?: unknown };
-      if (typeof obj.message === 'string') message = obj.message;
-      if (obj.fieldErrors && typeof obj.fieldErrors === 'object') {
-        fieldErrors = obj.fieldErrors as Record<string, string>;
-      }
-    }
-
-    // Mensagens padrão do Nest em inglês ("Not Found", "Cannot GET /x") viram PT-BR.
-    if (!message || message === reasonPhrase(status) || /^Cannot [A-Z]+ /.test(message)) {
-      message = defaultMessage(status);
-    }
-    return { message, fieldErrors };
+    this.logger.error(`[${errorId}] Unhandled error on ${where}`, stack);
+    return {
+      status: HttpStatus.INTERNAL_SERVER_ERROR,
+      code: ErrorCode.INTERNAL_ERROR,
+      message: 'Internal server error',
+      errorId,
+    };
   }
 }

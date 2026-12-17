@@ -189,7 +189,7 @@ Expande `business-rules.md`. **Status:** Aprovado em 15/12/2026
 | --- | --- |
 | Usuário sem links (`total = 0`) | Exibir estado vazio e esconder paginação. |
 | Página solicitada além da última disponível (ex.: após excluir o último item da página 2) | Retornar lista vazia ou ajustar no cliente para solicitar a última página válida (`totalPages`). |
-| Parâmetros de paginação inválidos na API | Recusar com 400 (ou normalizar conforme contrato da API no `architecture-details.md`). |
+| Parâmetros de paginação inválidos na API | Normalizar sem erro (`architecture-details.md` §5.6). |
 
 **Critérios de aceite**
 - [ ] Dado um usuário com mais links do que o tamanho de uma página, quando abre o Dashboard, então vê apenas a página 1 ordenada do mais novo ao mais antigo, o contador total correto e consegue navegar para as páginas seguintes.
@@ -238,7 +238,7 @@ Expande `business-rules.md`. **Status:** Aprovado em 15/12/2026
 
 | Situação | Comportamento esperado |
 | --- | --- |
-| Tentativa de excluir link pertencente a outro usuário | Servidor recusa (`403 Forbidden`) sem apagar o registro. |
+| Tentativa de excluir link pertencente a outro usuário | Servidor responde `404` (mesma resposta de link inexistente, sem revelar que o link existe) e não apaga o registro. |
 | Link já não existe (ex.: duplo clique ou excluído em outra aba) | Servidor retorna 404; cliente sincroniza/recarrega a listagem sem erro fatal. |
 | Sessão expirada | Servidor retorna 401; redireciona para Acesso com aviso curto. |
 
