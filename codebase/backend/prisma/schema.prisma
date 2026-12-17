@@ -1,0 +1,41 @@
+// Atenção: o Prisma não representa índices funcionais nem collation de coluna.
+// Os itens abaixo existem só no SQL da migration inicial (20261216000000_init):
+//   - users_email_lower_uq    UNIQUE (LOWER(email))
+//   - users_username_lower_uq UNIQUE (LOWER(username))
+//   - links.slug              COLLATE "C" (comparação byte a byte, case-sensitive)
+//   - links_clicks_check      CHECK (clicks >= 0)
+// Toda migration futura gerada pelo Prisma deve ser revisada para não removê-los.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username     String   @db.VarChar(24)
+  email        String   @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  links        Link[]
+
+  @@map("users")
+}
+
+model Link {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  slug        String   @unique(map: "links_slug_uq") @db.VarChar(32)
+  originalUrl String   @map("original_url") @db.VarChar(2048)
+  clicks      Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc), id(sort: Desc)], map: "links_user_created_idx")
+  @@map("links")
+}

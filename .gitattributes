@@ -1,0 +1,10 @@
+# Normaliza quebras de linha para LF no repositório.
+* text=auto
+
+# Scripts e Dockerfiles rodam em containers Linux: sempre LF, inclusive no checkout no Windows (Q-I07).
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+
+# Binários
+*.woff2     binary
+*.ico       binary
