@@ -1,0 +1,88 @@
+name: shorter
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?defina POSTGRES_USER no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:?defina POSTGRES_DB no .env}
+      APP_DB_USER: ${APP_DB_USER:?defina APP_DB_USER no .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD no .env}
+    volumes:
+      - shorter_pgdata:/var/lib/postgresql/data
+      # Roda só quando o volume está vazio.
+      - ./codebase/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shorter_net
+    logging: *default-logging
+
+  backend:
+    build:
+      context: ./codebase/backend
+    restart: unless-stopped
+    # Lista explícita: o backend não recebe as credenciais de admin do Postgres.
+    environment:
+      DATABASE_URL: postgresql://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      PORT: ${PORT:-3000}
+      NODE_ENV: ${NODE_ENV:?defina NODE_ENV no .env}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      COOKIE_SECURE: ${COOKIE_SECURE:?defina COOKIE_SECURE no .env}
+      SHORT_BASE_URL: ${SHORT_BASE_URL:?defina SHORT_BASE_URL no .env}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?defina FRONTEND_ORIGIN no .env}
+      PAGE_SIZE_DEFAULT: ${PAGE_SIZE_DEFAULT:-10}
+      ENABLE_SWAGGER: ${ENABLE_SWAGGER:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT:-3000}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - shorter_net
+    logging: *default-logging
+
+  frontend:
+    build:
+      context: ./codebase/frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - shorter_net
+    logging: *default-logging
+
+volumes:
+  shorter_pgdata:
+    name: shorter_pgdata
+
+networks:
+  shorter_net:
+    name: shorter_net

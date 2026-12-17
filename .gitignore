@@ -1,0 +1,28 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Dependências
+node_modules/
+
+# Builds e caches
+dist/
+out-tsc/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# Backups locais do banco
+backup.sql
+*.dump
+
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.idea/
