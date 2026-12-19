@@ -1,0 +1,106 @@
+<main class="sh-auth">
+  <div class="sh-glow sh-auth-glow" aria-hidden="true"></div>
+  <app-theme-toggle class="sh-auth-theme" [raised]="true" />
+
+  <div class="sh-auth-card">
+    <app-logo class="sh-auth-logo" size="md" />
+
+    <div class="sh-auth-heading">
+      <h1>{{ isRegister() ? 'Crie sua conta' : 'Bem-vindo de volta' }}</h1>
+      <p>{{ isRegister() ? 'Comece a encurtar links em segundos.' : 'Entre para gerenciar seus links curtos.' }}</p>
+    </div>
+
+    <div class="sh-tabs" role="tablist" aria-label="Acesso">
+      <button type="button" role="tab" class="sh-tab" [class.is-active]="!isRegister()"
+        [attr.aria-selected]="!isRegister()" (click)="selectTab('login')">Entrar</button>
+      <button type="button" role="tab" class="sh-tab" [class.is-active]="isRegister()"
+        [attr.aria-selected]="isRegister()" (click)="selectTab('register')">Criar conta</button>
+    </div>
+
+    <form class="sh-auth-form" novalidate [formGroup]="form" (ngSubmit)="submit()">
+      @if (notice()) {
+        <div class="sh-alert" role="status">
+          <app-icon name="alert" /><span>{{ notice() }}</span>
+        </div>
+      }
+      @if (formError()) {
+        <div class="sh-alert sh-shake" role="alert">
+          <app-icon name="alert" /><span>{{ formError() }}</span>
+        </div>
+      }
+
+      @if (isRegister()) {
+        <div class="sh-group">
+          <label for="sh-username">Usuário</label>
+          <div class="sh-field" [class.is-error]="errors().username">
+            <app-icon name="user" />
+            <input id="sh-username" class="sh-input" type="text" autocomplete="username" spellcheck="false"
+              autocapitalize="none" placeholder="seu_usuario" formControlName="username" (input)="onInput('username')"
+              [attr.aria-invalid]="!!errors().username" aria-describedby="sh-username-error">
+          </div>
+          <span id="sh-username-error" class="sh-error" role="alert">{{ errors().username }}</span>
+        </div>
+      }
+
+      <div class="sh-group">
+        <label for="sh-email">E-mail</label>
+        <div class="sh-field" [class.is-error]="errors().email">
+          <app-icon name="mail" />
+          <input id="sh-email" class="sh-input" type="email" inputmode="email" autocomplete="email" spellcheck="false"
+            placeholder="voce@exemplo.com" formControlName="email" (input)="onInput('email')"
+            [attr.aria-invalid]="!!errors().email" aria-describedby="sh-email-error">
+        </div>
+        <span id="sh-email-error" class="sh-error" role="alert">{{ errors().email }}</span>
+      </div>
+
+      <div class="sh-group">
+        <label for="sh-password">Senha</label>
+        <div class="sh-field sh-field-password" [class.is-error]="errors().password">
+          <app-icon name="lock" />
+          <input id="sh-password" class="sh-input" formControlName="password" (input)="onInput('password')"
+            [attr.type]="showPassword() ? 'text' : 'password'"
+            [attr.autocomplete]="isRegister() ? 'new-password' : 'current-password'"
+            [attr.placeholder]="isRegister() ? 'Mínimo de 8 caracteres' : '••••••••'"
+            [attr.aria-invalid]="!!errors().password" aria-describedby="sh-password-error">
+          <button type="button" class="sh-icon-btn sh-eye" (click)="showPassword.set(!showPassword())"
+            [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'">
+            <app-icon [name]="showPassword() ? 'eye-off' : 'eye'" />
+          </button>
+        </div>
+        <span id="sh-password-error" class="sh-error" role="alert">{{ errors().password }}</span>
+      </div>
+
+      @if (isRegister()) {
+        <div class="sh-group">
+          <label for="sh-confirm">Confirmar senha</label>
+          <div class="sh-field sh-field-password" [class.is-error]="errors().confirmPassword">
+            <app-icon name="shield" />
+            <input id="sh-confirm" class="sh-input" autocomplete="new-password" placeholder="Repita a senha"
+              formControlName="confirmPassword" (input)="onInput('confirmPassword')"
+              [attr.type]="showConfirm() ? 'text' : 'password'"
+              [attr.aria-invalid]="!!errors().confirmPassword" aria-describedby="sh-confirm-error">
+            @if (passwordsMatch()) {
+              <app-icon class="sh-pop sh-match" name="check" [stroke]="2.6" role="img"
+                aria-label="As senhas coincidem" />
+            }
+            <button type="button" class="sh-icon-btn sh-eye" (click)="showConfirm.set(!showConfirm())"
+              [attr.aria-label]="showConfirm() ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'">
+              <app-icon [name]="showConfirm() ? 'eye-off' : 'eye'" />
+            </button>
+          </div>
+          <span id="sh-confirm-error" class="sh-error" role="alert">{{ errors().confirmPassword }}</span>
+        </div>
+      }
+
+      <button type="submit" class="sh-btn sh-primary sh-auth-submit" [disabled]="loading()">
+        @if (loading()) {
+          <app-icon class="sh-spin" name="spinner" [stroke]="2.4" />
+        }
+        <span>{{ submitLabel() }}</span>
+        @if (!loading()) {
+          <app-icon name="arrow-right" [stroke]="2.2" />
+        }
+      </button>
+    </form>
+  </div>
+</main>

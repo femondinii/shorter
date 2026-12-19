@@ -1,0 +1,7 @@
+<button type="button" class="sh-icon-btn sh-theme-btn" [class.is-raised]="raised()" (click)="theme.toggle()"
+  [attr.aria-label]="label()" [attr.title]="label()">
+  <span class="sh-theme-icons">
+    <app-icon class="sh-theme-ico" name="moon" [size]="18" [class.is-hidden]="!theme.isDark()" />
+    <app-icon class="sh-theme-ico" name="sun" [size]="18" [class.is-hidden]="theme.isDark()" />
+  </span>
+</button>

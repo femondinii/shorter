@@ -1,0 +1,17 @@
+<app-header [isPublic]="true"><ng-content select="[headerStatus]" /></app-header>
+
+<main class="sh-page">
+  <div class="sh-glow sh-page-glow" aria-hidden="true"></div>
+  <div class="sh-page-content">
+    @if (code()) {
+      <span class="sh-num sh-mono" aria-hidden="true">{{ code() }}</span>
+    }
+    <ng-content select="[illustration]" />
+    <span class="sh-chip sh-mono">{{ badge() }}</span>
+    <div>
+      <h1 class="sh-page-title">{{ heading() }}</h1>
+      <p class="sh-page-description">{{ description() }}</p>
+    </div>
+    <ng-content />
+  </div>
+</main>

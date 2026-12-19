@@ -1,0 +1,11 @@
+<dialog #dialog class="sh-modal" aria-labelledby="sh-modal-title" aria-describedby="sh-modal-text"
+  (cancel)="cancel($event)" (keydown.escape)="cancel($event)">
+  <h2 id="sh-modal-title" class="sh-modal-title">Excluir link?</h2>
+  <p id="sh-modal-text" class="sh-modal-text">
+    <span class="sh-mono sh-modal-target">{{ target() }}</span> vai parar de funcionar. Essa ação não pode ser desfeita.
+  </p>
+  <div class="sh-modal-actions">
+    <button type="button" class="sh-btn sh-ghost" [disabled]="busy()" (click)="cancel()">Cancelar</button>
+    <button type="button" class="sh-btn sh-modal-confirm" [disabled]="busy()" (click)="confirmed.emit()">Excluir definitivamente</button>
+  </div>
+</dialog>

@@ -1,0 +1,30 @@
+<article class="sh-card" [class.is-new]="isNew()">
+  <div class="sh-card-urls">
+    <a class="sh-short sh-mono" target="_blank" rel="noopener noreferrer" title="Abrir link (conta um clique)"
+      [href]="link().shortUrl"><span class="sh-short-host">{{ host() }}</span><span class="sh-short-slug">{{ link().slug }}</span></a>
+    <span class="sh-original" [title]="link().originalUrl">{{ link().originalUrl }}</span>
+  </div>
+
+  <div class="sh-card-meta">
+    <div class="sh-card-info">
+      <span class="sh-chip sh-clicks">
+        <app-icon name="chart" [size]="13" [stroke]="2.2" />
+        <span><span class="sh-mono sh-count">{{ clicks() }}</span> {{ clicksWord() }}</span>
+      </span>
+      <span class="sh-date" [title]="fullDate()">
+        <app-icon name="clock" [size]="13" />{{ relative() }}
+      </span>
+    </div>
+    <div class="sh-card-actions">
+      <button type="button" class="sh-btn sh-secondary sh-copy" [class.is-copied]="copied()" (click)="copy()"
+        [attr.aria-label]="copied() ? 'Link copiado' : 'Copiar ' + display()">
+        <app-icon [name]="copied() ? 'check' : 'copy'" [size]="15" [stroke]="copied() ? 2.6 : 2" />
+        <span>{{ copied() ? 'Copiado!' : 'Copiar' }}</span>
+      </button>
+      <button type="button" class="sh-icon-btn sh-del" title="Excluir" [attr.aria-label]="'Excluir ' + display()"
+        (click)="remove.emit()">
+        <app-icon name="trash" />
+      </button>
+    </div>
+  </div>
+</article>

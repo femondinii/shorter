@@ -1,0 +1,90 @@
+<app-header>
+  <span class="sh-greeting">Olá, <span class="sh-mono sh-username">{{ user().username }}</span></span>
+  <button afterTheme type="button" class="sh-icon-btn sh-logout" aria-label="Sair" title="Sair" (click)="logout()">
+    <app-icon name="logout" [size]="18" />
+  </button>
+</app-header>
+
+<main class="sh-main">
+  <section class="sh-new" aria-labelledby="sh-new-title">
+    <div>
+      <h2 id="sh-new-title" class="sh-new-title">Encurte um novo link</h2>
+      <p class="sh-new-subtitle">Cole uma URL longa e receba um link curto, pronto para compartilhar.</p>
+    </div>
+
+    <form class="sh-form" novalidate [formGroup]="form" (ngSubmit)="shorten()">
+      <div class="sh-field sh-url-field" [class.is-error]="errors().url">
+        <app-icon name="link" />
+        <label for="sh-url" class="sh-visually-hidden">URL longa</label>
+        <input id="sh-url" class="sh-input" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+          placeholder="Cole sua URL longa aqui (ex: https://...)" formControlName="url" (input)="onInput()"
+          [attr.aria-invalid]="!!errors().url" aria-describedby="sh-form-message">
+      </div>
+      <div class="sh-field sh-slug-field" [class.is-error]="errors().slug">
+        <span class="sh-mono" aria-hidden="true">/</span>
+        <label for="sh-slug" class="sh-visually-hidden">Apelido opcional</label>
+        <input id="sh-slug" class="sh-input sh-mono" type="text" autocomplete="off" spellcheck="false"
+          autocapitalize="none" maxlength="32" placeholder="apelido-opcional" formControlName="slug"
+          (input)="onInput()" [attr.aria-invalid]="!!errors().slug" aria-describedby="sh-form-message">
+      </div>
+      <button type="submit" class="sh-btn sh-primary" [disabled]="creating()">
+        @if (creating()) {
+          <app-icon class="sh-spin" name="spinner" [stroke]="2.4" /> Encurtando…
+        } @else {
+          <app-icon name="bolt" [stroke]="2.2" /> Encurtar
+        }
+      </button>
+    </form>
+
+    <div id="sh-form-message" class="sh-form-message">
+      @if (errors().url || errors().slug || formError()) {
+        <div role="alert" class="sh-form-error">
+          @for (message of [errors().url, errors().slug, formError()]; track $index) {
+            @if (message) {
+              <p>{{ message }}</p>
+            }
+          }
+        </div>
+      } @else {
+        <p class="sh-form-hint">Sem apelido? Geramos um código aleatório de 6 caracteres.</p>
+      }
+    </div>
+  </section>
+
+  <section class="sh-list-section" aria-labelledby="sh-list-title" [attr.aria-busy]="loading()">
+    <div class="sh-list-header">
+      <h2 id="sh-list-title" class="sh-list-title">Seus links</h2>
+      @if (loaded()) {
+        <span class="sh-chip sh-total">
+          <span class="sh-dot" aria-hidden="true"></span>
+          <span><span class="sh-mono sh-total-count">{{ total() }}</span> {{ total() === 1 ? 'link ativo' : 'links ativos' }}</span>
+        </span>
+      }
+    </div>
+
+    @if (!loaded()) {
+      <div class="sh-list" aria-hidden="true">
+        @for (item of [1, 2, 3]; track item) {
+          <div class="sh-skeleton sh-pulse"><span></span><span></span></div>
+        }
+      </div>
+    } @else if (total() === 0) {
+      <div class="sh-empty">
+        <span class="sh-empty-icon" aria-hidden="true"><app-icon name="link" [size]="24" [dashed]="true" /></span>
+        <p>Nenhum link encurtado ainda. Cole sua primeira URL acima!</p>
+      </div>
+    } @else {
+      <ul class="sh-list">
+        @for (link of links(); track link.id) {
+          <li><app-link-card [link]="link" [now]="now()" [isNew]="newId() === link.id" (remove)="toDelete.set(link)" /></li>
+        }
+      </ul>
+      <app-pagination [page]="page()" [totalPages]="totalPages()" [disabled]="loading()" (pageChange)="load($event)" />
+    }
+  </section>
+</main>
+
+@if (toDelete(); as link) {
+  <app-confirm-delete-modal [target]="displayUrl(link.shortUrl)" [busy]="deleting()" (cancelled)="toDelete.set(null)"
+    (confirmed)="confirmDelete(link)" />
+}
