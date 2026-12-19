@@ -1,0 +1,5 @@
+<div role="status">
+  @if (toast(); as t) {
+    <p class="sh-toast">{{ t.before }}@if (t.code) {<span class="sh-mono sh-toast-code">{{ t.code }}</span>}{{ t.after }}</p>
+  }
+</div>

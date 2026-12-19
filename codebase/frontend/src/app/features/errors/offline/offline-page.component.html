@@ -1,0 +1,23 @@
+<app-error-layout badge="ERR_INTERNET_DISCONNECTED" heading="Você está offline"
+  description="Não conseguimos falar com o Shorter. Verifique sua conexão com a internet — tentaremos de novo assim que ela voltar.">
+  <span headerStatus class="sh-offline-status">
+    <span class="sh-offline-dot sh-pulse" aria-hidden="true"></span>Offline
+  </span>
+  <span illustration class="sh-offline-icon" aria-hidden="true">
+    <app-icon name="wifi-off" [size]="40" [stroke]="1.6" />
+  </span>
+
+  @if (attempts() > 0 && !retrying()) {
+    <p class="sh-page-note" role="status">Ainda sem conexão ({{ attempts() }} {{ attempts() === 1 ? 'tentativa' : 'tentativas' }}).</p>
+  }
+
+  <div class="sh-page-actions">
+    <button type="button" class="sh-btn sh-primary" [disabled]="retrying()" (click)="retry()">
+      @if (retrying()) {
+        <app-icon class="sh-spin" name="spinner" [stroke]="2.4" /> Reconectando…
+      } @else {
+        Tentar reconectar
+      }
+    </button>
+  </div>
+</app-error-layout>

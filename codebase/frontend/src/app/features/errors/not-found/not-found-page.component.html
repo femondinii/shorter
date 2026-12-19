@@ -1,0 +1,12 @@
+<app-error-layout code="404" badge="HTTP 404 · Not Found" heading="Link não encontrado"
+  description="Este link curto não existe ou foi digitado errado. Confira o endereço com quem o enviou.">
+  @if (slug) {
+    <div class="sh-missing">
+      <app-icon name="link" [dashed]="true" />
+      <span class="sh-mono sh-missing-url">{{ host }}/<del>{{ slug }}</del></span>
+    </div>
+  }
+  <div class="sh-page-actions">
+    <a class="sh-btn sh-primary" routerLink="/acesso"><app-icon name="bolt" [stroke]="2.2" /> Criar meu link curto</a>
+  </div>
+</app-error-layout>

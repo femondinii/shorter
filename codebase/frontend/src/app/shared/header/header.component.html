@@ -1,0 +1,14 @@
+<header class="sh-header">
+  <div class="sh-header-inner">
+    @if (isPublic()) {
+      <a class="sh-header-home" routerLink="/" aria-label="Shorter — início"><app-logo /></a>
+    } @else {
+      <app-logo />
+    }
+    <div class="sh-header-actions">
+      <ng-content />
+      <app-theme-toggle [raised]="isPublic()" />
+      <ng-content select="[afterTheme]" />
+    </div>
+  </div>
+</header>

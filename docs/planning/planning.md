@@ -9,7 +9,7 @@ Fases de entrega, com validação humana ao fim de cada uma.
 | Sprint | Nome | Regras cobertas | Status |
 | --- | --- | --- | --- |
 | 1 | Setup inicial e ambiente Docker | — | Concluída (v0.1.0) |
-| 2 | Interface e telas (Acesso, Dashboard e Erros) | — (protótipo visual e fluxos de UI) | Planejada |
+| 2 | Interface e telas (Acesso, Dashboard e Erros) | — (protótipo visual e fluxos de UI) | Concluída (v0.2.0) |
 | 3 | Autenticação e gestão de sessão | RN-01 a RN-17 | Planejada |
 | 4 | Encurtamento, listagem paginada e exclusão de links | RN-18 a RN-39 | Planejada |
 | 5 | Redirecionamento, contagem de cliques e observabilidade | RN-40 a RN-45 | Planejada |

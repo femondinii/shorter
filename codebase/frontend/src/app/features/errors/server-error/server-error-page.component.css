@@ -1,0 +1,31 @@
+.sh-error-id {
+  max-width: 100%;
+  padding: 6px 6px 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.sh-error-code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.sh-copy-id {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border-color: var(--border);
+}
+.sh-copy-id.is-copied { color: var(--success-text); border-color: var(--success); }
+
+.sh-error-hint { margin: -12px 0 0; font-size: 12px; color: var(--muted); }

@@ -2,7 +2,9 @@
 
 Encurtador de URLs web: cadastre-se, encurte links (com apelido próprio ou gerado) e acompanhe os cliques no dashboard.
 
-> Estado atual: **Sprint 1 — setup e ambiente Docker**. As telas e funcionalidades entram nas próximas sprints (`docs/planning/planning.md`).
+> Estado atual: **Sprint 2 — interface e telas**. Acesso, Dashboard, 404, 500 e Sem conexão estão prontas, mas contas e links são **simulados em memória** (recarregar a página descarta tudo). A autenticação real entra na Sprint 3 e os links, na Sprint 4 (`docs/planning/planning.md`).
+>
+> Conta de demonstração: `demo@exemplo.com` / `12345678`.
 
 ## Stack
 

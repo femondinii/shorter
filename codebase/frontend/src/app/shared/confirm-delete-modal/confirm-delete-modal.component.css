@@ -1,0 +1,43 @@
+.sh-modal {
+  width: calc(100% - 32px);
+  max-width: 400px;
+  padding: 24px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+.sh-modal::backdrop { background: rgba(5, 3, 12, .65); }
+
+.sh-modal-title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.sh-modal-text {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.sh-modal-target {
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.sh-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sh-modal-confirm { background: var(--danger); color: #fff; }
+.sh-modal-confirm:hover { filter: brightness(.9); }
+
+@media (max-width: 480px) {
+  .sh-modal-actions { flex-direction: column-reverse; }
+}

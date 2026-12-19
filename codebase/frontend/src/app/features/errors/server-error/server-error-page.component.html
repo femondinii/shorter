@@ -1,0 +1,30 @@
+<app-error-layout code="500" badge="HTTP 500 · Internal Server Error" heading="Algo deu errado do nosso lado"
+  description="Não foi culpa sua. Seus links continuam salvos — tente novamente em alguns instantes.">
+  @if (attempts() > 0 && !retrying()) {
+    <p class="sh-page-note" role="status">Ainda indisponível (tentativa {{ attempts() }}). Aguarde um pouco e tente de novo.</p>
+  }
+
+  <div class="sh-page-actions">
+    <button type="button" class="sh-btn sh-primary" [disabled]="retrying()" (click)="retry()">
+      @if (retrying()) {
+        <app-icon class="sh-spin" name="spinner" [stroke]="2.4" /> Tentando…
+      } @else {
+        <app-icon name="refresh" [stroke]="2.2" /> Tentar novamente
+      }
+    </button>
+    <a class="sh-btn sh-ghost" routerLink="/">Voltar ao início</a>
+  </div>
+
+  @if (errorId) {
+    <div class="sh-error-id">
+      <span>ID do erro</span>
+      <span class="sh-mono sh-error-code">{{ errorId }}</span>
+      <button type="button" class="sh-icon-btn sh-copy-id" [class.is-copied]="copied()" (click)="copyId(errorId)"
+        [attr.aria-label]="copied() ? 'ID copiado' : 'Copiar ID do erro'"
+        [attr.title]="copied() ? 'ID copiado' : 'Copiar ID do erro'">
+        <app-icon [name]="copied() ? 'check' : 'copy'" [size]="14" [stroke]="copied() ? 2.6 : 2" />
+      </button>
+    </div>
+    <p class="sh-error-hint">Se o problema continuar, envie este ID para o suporte.</p>
+  }
+</app-error-layout>

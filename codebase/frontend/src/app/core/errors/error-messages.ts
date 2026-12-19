@@ -33,7 +33,6 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   SERVICE_UNAVAILABLE: 'Serviço indisponível no momento. Tente novamente em instantes.',
 };
 
-// `{slug}` é substituído pelo apelido digitado.
 export const FIELD_ERROR_MESSAGES: Record<string, Partial<Record<FieldErrorCode, string>>> = {
   username: {
     INVALID: 'Use de 3 a 24 caracteres: letras, números, _ . ou -',
@@ -61,3 +60,7 @@ export const FIELD_ERROR_MESSAGES: Record<string, Partial<Record<FieldErrorCode,
 };
 
 export const FALLBACK_FIELD_ERROR_MESSAGE = 'Valor inválido.';
+
+export function fieldErrorMessage(field: string, code: FieldErrorCode, slug = ''): string {
+  return (FIELD_ERROR_MESSAGES[field]?.[code] ?? FALLBACK_FIELD_ERROR_MESSAGE).replace('{slug}', () => slug);
+}

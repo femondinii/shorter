@@ -1,0 +1,26 @@
+.sh-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  z-index: 20;
+  max-width: calc(100vw - 32px);
+  width: max-content;
+  margin: 0;
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  animation: shUp .3s cubic-bezier(.2, .8, .2, 1);
+}
+
+.sh-toast-code { color: var(--text); }
+
+@keyframes shUp {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
