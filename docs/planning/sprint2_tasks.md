@@ -13,7 +13,7 @@
 ## 2. Telas e rotas (`codebase/frontend/src/app/features/` e `app.routes.ts`)
 
 - [x] Configurar rotas em `codebase/frontend/src/app/app.routes.ts`: `/acesso`, `/login` (redirect para `/acesso`), `/dashboard`, `/404`, `/500`, `/offline`, raiz `/` e curinga `**` (para `/404`).
-- [x] Implementar `AcessoComponent` em `codebase/frontend/src/app/features/auth/` com abas **Entrar** e **Criar conta** (`role="tablist"`, `role="tab"`, `aria-selected`), campo **E-mail** (não `Usuário`) no login, campo **Confirmar senha** com ícone check `.sh-pop`, toggles de visibilidade da senha com `aria-label`, mensagens de erro por campo abaixo do input, alerta `.sh-shake` no topo e leitura de `?reason=expired` exibindo `"Sua sessão expirou. Entre novamente."` (`Q-L01`, `Q-L06`).
+- [x] Implementar `AuthPageComponent` em `codebase/frontend/src/app/features/auth/` com abas **Entrar** e **Criar conta** (`role="tablist"`, `role="tab"`, `aria-selected`), campo **E-mail** (não `Usuário`) no login, campo **Confirmar senha** com ícone check `.sh-pop`, toggles de visibilidade da senha com `aria-label`, mensagens de erro por campo abaixo do input, alerta `.sh-shake` no topo e leitura de `?reason=expired` exibindo `"Sua sessão expirou. Entre novamente."` (`Q-L01`, `Q-L06`).
 - [x] Criar serviço temporário de estado em memória (para uso exclusivo até as Sprints 3 e 4) permitindo navegar entre Acesso e Dashboard, criar/listar/paginar/excluir links simulados e exibir estado vazio durante a validação visual desta sprint.
 - [x] Implementar `DashboardComponent` em `codebase/frontend/src/app/features/dashboard/` com header `64px` (`max-width: 1024px`, `"Olá, {username}"` oculto em `<= 720px`, tema e `"Sair"`), card `"Encurte um novo link"` (label oculto `"URL longa"`, label oculto `"Apelido opcional"`, prefixo `"/"`, `maxlength="32"`, auto-higienização removendo `/` inicial e trocando espaços por `-`, spinner `"Encurtando…"`), seção `"Seus links"` (pill contador `"{N} link ativo"` / `"{N} links ativos"`, cards com host sem protocolo + slug, URL truncada com `title`, cliques formatados em `pt-BR`, data relativa + `title` completo, botão Copiar `112x40px` com `"Copiado!"` por `2000ms`, Excluir abrindo modal, destaque `.is-new` por `1800ms`), skeleton inicial, estado vazio tracejado e paginação de `10` itens por página.
 - [x] Implementar `NotFoundPageComponent` (`/404`), `ServerErrorPageComponent` (`/500` com botões `"Tentar novamente"` e `"Voltar ao início"`, box `"ID do erro"` com botão de cópia `32x32px` por `2s`) e `OfflinePageComponent` (`/offline` com badge `"Offline"` pulsante `--warn`, ícone Wi-Fi `88x88px`, `"ERR_INTERNET_DISCONNECTED"`, botão `"Tentar reconectar"` e contador de tentativas) conforme `layout-details.md` §3.3–3.5.
@@ -25,7 +25,7 @@
 
 ## 4. Testes
 
-- [x] Escrever testes unitários em `codebase/frontend/` (`Angular TestBed`) cobrindo: abas e validações de formulário de `AcessoComponent` (incluindo exibição do aviso `?reason=expired` e ausência do medidor de força de senha), higienização do slug e estado `"Copiado!"` no `DashboardComponent`, e abertura/fechamento via `Escape` do `ConfirmDeleteModalComponent`.
+- [x] Escrever testes unitários em `codebase/frontend/` (`Angular TestBed`) cobrindo: abas e validações de formulário de `AuthPageComponent` (incluindo exibição do aviso `?reason=expired` e ausência do medidor de força de senha), higienização do slug e estado `"Copiado!"` no `DashboardComponent`, e abertura/fechamento via `Escape` do `ConfirmDeleteModalComponent`.
 
 ## 5. Finalização
 

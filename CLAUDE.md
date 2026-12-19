@@ -66,3 +66,4 @@ There is no linter configured.
 
  ## Rules
 - Don't add many comments in the code. Add just the necessary, like a documentation.
+- Code is in English: files, folders, classes, types, variables and functions. UI text, user-visible URLs (e.g. `/acesso`), docs and test descriptions stay in PT-BR.

@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { MockApiService } from './core/mocks/mock-api.service';
-import { AcessoComponent } from './features/auth/acesso.component';
+import { AuthPageComponent } from './features/auth/auth-page.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
 import { NotFoundPageComponent } from './features/errors/not-found/not-found-page.component';
 import { OfflinePageComponent } from './features/errors/offline/offline-page.component';
@@ -15,7 +15,7 @@ export const routes: Routes = [
     pathMatch: 'full',
     redirectTo: () => (inject(MockApiService).hasSession() ? '/dashboard' : '/acesso'),
   },
-  { path: 'acesso', component: AcessoComponent, title: APP_TITLE },
+  { path: 'acesso', component: AuthPageComponent, title: APP_TITLE },
   { path: 'login', pathMatch: 'full', redirectTo: 'acesso' },
   { path: 'dashboard', component: DashboardComponent, title: APP_TITLE },
   { path: '404', component: NotFoundPageComponent, title: 'Shorter — Link não encontrado (404)' },

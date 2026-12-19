@@ -22,7 +22,7 @@ Caminhos relativos a `codebase/frontend/src/`.
 
 ### Telas (`app/features/`)
 
-- `auth/`: `AcessoComponent` e `acesso.validation.ts` (RN-01, RN-03, RN-05, RN-06 no cliente). Os erros aparecem no envio e somem ao editar o campo. Trocar de aba limpa erros e senhas e mantém usuário e e-mail.
+- `auth/`: `AuthPageComponent` e `auth.validation.ts` (RN-01, RN-03, RN-05, RN-06 no cliente). Os erros aparecem no envio e somem ao editar o campo. Trocar de aba limpa erros e senhas e mantém usuário e e-mail.
 - `dashboard/`: `DashboardComponent`, `LinkCardComponent`, `link-input.ts` (normalização e validação de URL e apelido, RN-18 a RN-20 e RN-22) e `link-format.ts` (data relativa, contagem, URL sem protocolo). As datas relativas se atualizam a cada minuto.
 - `errors/`: `ErrorLayoutComponent` (estrutura comum) e as páginas 404, 500 e Sem conexão.
 - `core/services/clipboard.service.ts`: copia com alternativa por seleção; se o navegador bloquear, não mostra "Copiado!" (RN-35).
@@ -44,6 +44,7 @@ As aprovadas pelo Humano não estavam definidas na especificação e foram aceit
 | Textos de falha ao copiar: "Não foi possível copiar o link." / "... o ID." | A RN-35 pede feedback, mas não define o texto | Humano (19/12/2026, na validação) | — |
 | Toast a 32px da base e padding inferior do Dashboard de 96px (protótipo: 80px e 120px) | O espaço extra do protótipo acomodava a barra "Visão", fora do escopo | Humano (19/12/2026, na validação) | — |
 | `/dashboard` sem sessão abre com a conta de demonstração | Os guards são da Sprint 3, e a validação acessa a tela direto | Programador (temporário) | — |
+| Código em inglês (arquivos, classes, tipos, variáveis); interface, URLs visíveis, documentação e descrições de testes em PT-BR | O padrão existia só de fato; a tela de Acesso tinha arquivos em português dentro de `auth/` | Humano (19/12/2026, após a validação) | `project.md`, `CLAUDE.md` |
 
 ### Notas de implementação
 
@@ -116,4 +117,5 @@ Os dados são simulados: recarregar a página descarta contas e links criados.
 
 - **Validado em:** 2026-12-19
 - **Ajustes pedidos na validação:** remover os comentários desnecessários do código. Removidos todos os criados nesta sprint; o contexto útil foi para "Notas de implementação". Testes e build repetidos após o ajuste.
-- **Commit e tag:** branch `sprint-2`, tag `v0.2.0`.
+- **Ajuste após a tag:** tela de Acesso renomeada para `AuthPageComponent` (`auth-page.component.*`, `auth.validation.ts`, `AuthErrors`, seletor `app-auth-page`); nome atualizado também nas tasks das Sprints 2, 3 e 6. A URL `/acesso` não mudou. Testes e build repetidos.
+- **Commit e tag:** branch `sprint-2`, tag `v0.2.0` (no commit anterior ao ajuste de nomes).

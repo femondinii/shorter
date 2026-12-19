@@ -18,6 +18,7 @@ Shorter é um encurtador de URLs web, o mais simples possível. Quem se cadastra
   - edição de links já criados;
   - deploy em produção (o domínio futuro é `shorter.app`; provedor e pipeline estão A DEFINIR).
 - **Idioma da interface e da documentação:** PT-BR
+- **Idioma do código:** inglês (arquivos, pastas, classes, tipos, variáveis e funções). Ficam em PT-BR os textos da interface, as URLs visíveis ao usuário (ex.: `/acesso`) e as descrições dos testes.
 - **Referência visual:** `docs/specification/files/Shorter.html` (protótipo navegável).
 
 ## Estrutura do repositório

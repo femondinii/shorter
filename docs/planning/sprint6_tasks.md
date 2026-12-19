@@ -12,7 +12,7 @@
 
 - [ ] Auditar e corrigir acessibilidade em todas as telas e componentes compartilhados (`layout-details.md` §4): associação `label` (`for`/`id`), `aria-invalid`, `role="alert"` em erros, `role="status"` em avisos/toasts, `role="tablist"`/`role="tab"`/`aria-selected` nas abas do Acesso, `aria-label` descritivo nos botões de ícone (olho senha, tema, sair, copiar, excluir com slug), `:focus-visible` com `var(--ring)` e fechamento do modal com `Escape` + retorno de foco.
 - [ ] Conferir todos os textos visíveis, placeholders, tooltips e mensagens de erro da interface contra `business-rules-details.md` e `layout-details.md` (100% PT-BR conforme especificado) e verificar `@media (prefers-reduced-motion: reduce)` em todas as animações.
-- [ ] Completar cobertura de testes unitários no frontend (`Angular TestBed`) garantindo execução limpa de todos os componentes (`AcessoComponent`, `DashboardComponent`, `NotFoundPageComponent`, `ServerErrorPageComponent`, `OfflinePageComponent`, `ConfirmDeleteModalComponent`, `PaginationComponent`), guards, interceptors e serviços.
+- [ ] Completar cobertura de testes unitários no frontend (`Angular TestBed`) garantindo execução limpa de todos os componentes (`AuthPageComponent`, `DashboardComponent`, `NotFoundPageComponent`, `ServerErrorPageComponent`, `OfflinePageComponent`, `ConfirmDeleteModalComponent`, `PaginationComponent`), guards, interceptors e serviços.
 
 ## 3. Infra e Documentação
 

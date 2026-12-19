@@ -8,18 +8,18 @@ import { RegisterPayload } from '../../core/models/api.models';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { LogoComponent } from '../../shared/logo/logo.component';
 import { ThemeToggleComponent } from '../../shared/theme-toggle/theme-toggle.component';
-import { AcessoErrors, validateLogin, validateRegister } from './acesso.validation';
+import { AuthErrors, validateLogin, validateRegister } from './auth.validation';
 
 type Tab = 'login' | 'register';
 
 @Component({
-  selector: 'app-acesso',
+  selector: 'app-auth-page',
   imports: [ReactiveFormsModule, IconComponent, LogoComponent, ThemeToggleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './acesso.component.html',
-  styleUrl: './acesso.component.css',
+  templateUrl: './auth-page.component.html',
+  styleUrl: './auth-page.component.css',
 })
-export class AcessoComponent {
+export class AuthPageComponent {
   private readonly api = inject(MockApiService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -34,7 +34,7 @@ export class AcessoComponent {
   protected readonly tab = signal<Tab>('login');
   protected readonly isRegister = computed(() => this.tab() === 'register');
   protected readonly loading = signal(false);
-  protected readonly errors = signal<AcessoErrors>({});
+  protected readonly errors = signal<AuthErrors>({});
   protected readonly formError = signal('');
   protected readonly notice = signal(
     inject(ActivatedRoute).snapshot.queryParamMap.get('reason') === 'expired' ? ERROR_MESSAGES.UNAUTHORIZED : '',

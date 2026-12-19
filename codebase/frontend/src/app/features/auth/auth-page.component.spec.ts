@@ -1,10 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { DEMO_CREDENTIALS, MOCK_LATENCY_MS } from '../../core/mocks/mock-api.service';
-import { AcessoComponent } from './acesso.component';
+import { AuthPageComponent } from './auth-page.component';
 
-describe('AcessoComponent', () => {
-  let fixture: ComponentFixture<AcessoComponent>;
+describe('AuthPageComponent', () => {
+  let fixture: ComponentFixture<AuthPageComponent>;
   let element: HTMLElement;
 
   function setup(queryParams: Record<string, string> = {}): void {
@@ -14,7 +14,7 @@ describe('AcessoComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(queryParams) } } },
       ],
     });
-    fixture = TestBed.createComponent(AcessoComponent);
+    fixture = TestBed.createComponent(AuthPageComponent);
     element = fixture.nativeElement;
     fixture.detectChanges();
   }

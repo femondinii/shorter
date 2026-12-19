@@ -20,7 +20,7 @@
 - [ ] Implementar `AuthService` em `codebase/frontend/src/app/core/services/auth.service.ts` integrando `register`, `login`, `logout` e `me` (bootstrap de sessão) com estado reativo em memória (sem tokens em `localStorage`/`sessionStorage`).
 - [ ] Implementar `credentialsInterceptor` em `codebase/frontend/src/app/core/interceptors/` garantindo `withCredentials: true` e tratando respostas `401` em rotas autenticadas para limpar sessão e navegar para `/acesso?reason=expired` (`RN-16`).
 - [ ] Implementar `authGuard` e `guestGuard` em `codebase/frontend/src/app/core/guards/` protegendo `/dashboard` e redirecionando usuários já autenticados de `/acesso` para `/dashboard` (`RN-14`, `RN-15`).
-- [ ] Conectar `AcessoComponent` às chamadas reais de `AuthService`, exibindo erros `400`/`409` por campo (`fieldErrors`), erro `401` no alerta do topo (`"E-mail ou senha incorretos"`) e alerta fixo em `?reason=expired` (`"Sua sessão expirou. Entre novamente."`).
+- [ ] Conectar `AuthPageComponent` às chamadas reais de `AuthService`, exibindo erros `400`/`409` por campo (`fieldErrors`), erro `401` no alerta do topo (`"E-mail ou senha incorretos"`) e alerta fixo em `?reason=expired` (`"Sua sessão expirou. Entre novamente."`).
 - [ ] Conectar o cabeçalho do `DashboardComponent` ao usuário real (`"Olá, {username}"`) e ao botão **Sair** (`POST /api/v1/auth/logout` → `/acesso`, `RN-17`).
 
 ## 3. Infra
